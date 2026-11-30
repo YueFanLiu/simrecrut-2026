@@ -8,11 +8,35 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElAlert, ElButton, ElSkeleton, ElTabPane, ElTabs, ElTag } from 'element-plus'
 import CandidateLayout from '../../../layouts/CandidateLayout.vue'
 import CaseProgressStepper from '../../../components/simrecrut/CaseProgressStepper.vue'
+import OriginalPdfStatus from '../../../components/simrecrut/OriginalPdfStatus.vue'
 import ResultCard from '../../../components/simrecrut/ResultCard.vue'
 import ScoreScalePanel from '../../../components/simrecrut/ScoreScalePanel.vue'
 import SimulationDeleteDialog from '../../../components/simrecrut/SimulationDeleteDialog.vue'
 import { useCasesStore } from '../../../store/modules/cases.js'
 import { resultsScenario } from '../../../config/demo.js'
+import { pageRequest } from '../../../api/page-request.js'
+import { ElInput, ElCheckbox } from 'element-plus'
+const researcherUsername = ref('')
+const sharingConfirmed = ref(false)
+const sharingBusy = ref(false)
+const sharingMessage = ref('')
+let sharingPending
+async function shareForResearch() {
+  if (sharingBusy.value || !sharingConfirmed.value || !researcherUsername.value.trim()) return
+  const id = String(route.params.caseId)
+  const username = researcherUsername.value.trim()
+  const signature = JSON.stringify([id, username])
+  if (sharingPending?.signature !== signature) sharingPending = { signature, key: crypto.randomUUID() }
+  sharingBusy.value = true
+  sharingMessage.value = ''
+  try {
+    await pageRequest(`/api/v1/candidate/cases/${encodeURIComponent(id)}/research-access`, 'post',
+      { username, confirmed: true }, false, sharingPending.key)
+    sharingPending = undefined
+    sharingMessage.value = `Research access granted to ${username}. Case ID: ${id}`
+  } catch (error) { sharingMessage.value = error.message }
+  finally { sharingBusy.value = false }
+}
 
 const route = useRoute()
 const router = useRouter()
@@ -99,16 +123,24 @@ watch(() => [route.params.caseId, entry.value?.processingStatus], ([caseId], pre
 onBeforeUnmount(() => { pageActive = false; sequence += 1; results.value = null; clearInterval(timer) })
 
 // Direct navigation must load the authorized case instead of requiring demo memory.
-let connectedRequest = 0, connectedActive = true
+let connectedRequest = 0, connectedActive = true, loadingCaseId
+const statusLoading = ref(false), statusError = ref(false)
 async function refreshConnectedCase() {
   if (demoMode) return
-  const request = ++connectedRequest, id = String(route.params.caseId)
+  const id = String(route.params.caseId)
+  if (statusLoading.value && loadingCaseId === id) return
+  const request = ++connectedRequest
+  loadingCaseId = id
+  statusLoading.value = true; statusError.value = false
   try {
     const row = await cases.loadConnectedCase(id)
     if (connectedActive && request === connectedRequest && route.params.caseId === id) cases.cases[id] = row
   } catch (error) {
-    if (connectedActive && request === connectedRequest) { delete cases.cases[id]; ElMessage.error(t(error.message)) }
-  }
+    if (connectedActive && request === connectedRequest) {
+      statusError.value = true
+      if ([401, 403, 404, 410].includes(error.status)) { delete cases.cases[id]; ElMessage.error(t(error.message)) }
+    }
+  } finally { if (request === connectedRequest) statusLoading.value = false }
 }
 watch(() => route.params.caseId, refreshConnectedCase)
 refreshConnectedCase()
@@ -120,6 +152,7 @@ onBeforeUnmount(() => { connectedActive = false; connectedRequest++ })
     <section v-if="busy === 'delete'" class="panel state-panel" role="status"><h1>{{ $t("Deleting Case...") }}</h1><p>{{ $t("Revoking access and requesting removal of case data.") }}</p></section>
     <section v-else-if="!entry" class="panel state-panel">
       <h1>{{ $t("Case Not Available") }}</h1><p>{{ $t("This case was removed, has expired or is not available to your account.") }}</p>
+      <ElButton v-if="!demoMode" :loading="statusLoading" @click="refreshConnectedCase">{{ $t('Try Again') }}</ElButton>
       <ElButton type="primary" @click="router.replace({ name: 'PublishedJobs' })">{{ $t("Back to Jobs") }}</ElButton>
     </section>
     <section v-else-if="!ready" class="panel state-panel"><h1>{{ $t("Results Not Ready") }}</h1>
@@ -132,6 +165,17 @@ onBeforeUnmount(() => { connectedActive = false; connectedRequest++ })
       <h1 id="results-title">{{ $t("Simulation Results") }}</h1><p class="subtitle">{{ $t("Three automated assessments and two separate human review conditions.") }}</p>
       <ElAlert v-if="demoMode" type="info" :closable="false" :title="$t(&quot;Frontend demo: scores and decisions are fixed examples unrelated to your CV or selected job. No model or real reviewer is involved. Reload restores the checkpoint and regenerates fixed examples; optional research values and human updates are not retained. Sign out clears the case.&quot;)" />
       <CaseProgressStepper :current-step="3" review-confirmed :simulation-complete="entry.processingStatus === 'AUTOMATED_COMPLETE'" />
+      <section v-if="!demoMode" class="panel" aria-labelledby="research-access-title">
+        <h2 id="research-access-title">{{ $t('Share this case for human review') }}</h2>
+        <p>{{ $t('The named researcher can access this confirmed case and assign human reviews until the case expires or is deleted.') }}</p>
+        <label for="researcher-username">{{ $t('Researcher username') }}</label>
+        <ElInput id="researcher-username" v-model="researcherUsername" maxlength="64" :disabled="sharingBusy" />
+        <ElCheckbox v-model="sharingConfirmed" :disabled="sharingBusy">{{ $t('I agree to share this case with this researcher.') }}</ElCheckbox>
+        <ElButton :loading="sharingBusy" :disabled="!sharingConfirmed || !researcherUsername.trim()" @click="shareForResearch">{{ $t('Grant research access') }}</ElButton>
+        <p v-if="sharingMessage" role="status">{{ sharingMessage }}</p>
+      </section>
+      <OriginalPdfStatus :record="entry" :source="demoMode ? 'demo' : 'case'" :refreshable="!demoMode" auto-refresh
+        :refreshing="statusLoading" :error="statusError" :disabled="Boolean(busy)" @refresh="refreshConnectedCase" />
       <div v-if="loading" class="panel" role="status"><p>{{ $t("Loading results...") }}</p><ElSkeleton :rows="8" animated /></div>
       <div v-else-if="!results" class="panel state-panel" role="alert"><h2>{{ $t("Results Could Not Be Loaded") }}</h2><p>{{ $t(error) }}</p>
         <ElButton type="primary" @click="loadResults()">{{ $t("Try Again") }}</ElButton></div>
@@ -164,7 +208,7 @@ onBeforeUnmount(() => { connectedActive = false; connectedRequest++ })
                 </div>
                 <div class="section-heading"><h2>{{ $t("Human Results") }}</h2><ElButton :loading="busy === 'refresh'" :disabled="Boolean(busy)" @click="loadResults(true)">{{ $t("Refresh Human Results") }}</ElButton></div>
                 <div class="human-grid"><ResultCard v-for="human in humanCards" :key="human.key" :title="$t(human.title)" :status="human.status" :decision="human.decision"
-                  :note="human.status === 'Submitted' ? 'A submitted mock primary review; no numeric score applies.' : 'No decision or reason is available until this review is submitted.'">
+                  :note="human.status === 'Submitted' ? (demoMode ? 'A submitted mock primary review; no numeric score applies.' : 'A submitted primary review; no numeric score applies.') : 'No decision or reason is available until this review is submitted.'">
                   <p v-if="human.reason" class="human-reason">{{ human.reason }}</p>
                 </ResultCard></div>
                 <h2 class="section-title chart-heading">{{ $t("Scores on Separate Scales") }}</h2><div class="scales-grid">
