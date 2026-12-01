@@ -119,6 +119,7 @@ simrecrut:
     rule-root: ${JOB_RULE_ROOT:model_artifacts/rules}
     extraction-model: ${JOB_EXTRACTION_MODEL:deepseek-chat}
   mail:
+    enabled: ${SMTP_ENABLED:false}
     from: ${SMTP_FROM:}
   ml:
     neutral-path: ${ML_NEUTRAL_PATH:}
