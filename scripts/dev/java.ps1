@@ -8,14 +8,6 @@ $projectRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 . (Join-Path $PSScriptRoot 'local-environment.ps1')
 $null = Import-LocalEnvironment $projectRoot
 
-# Resolve redirected Windows desktops, including OneDrive, without exposing mail credentials.
-if ([string]::IsNullOrWhiteSpace($env:SIMRECRUT_MAIL_FILE)) {
-    $desktopDirectory = [Environment]::GetFolderPath('DesktopDirectory')
-    if (-not [string]::IsNullOrWhiteSpace($desktopDirectory)) {
-        $env:SIMRECRUT_MAIL_FILE = Join-Path $desktopDirectory 'simrecrut-gmail.private.env'
-    }
-}
-
 $selectedJdk = [Environment]::GetEnvironmentVariable('JAVA_HOME', 'Process')
 if ([string]::IsNullOrWhiteSpace($selectedJdk)) {
     throw 'Set JAVA_HOME to an installed JDK 17 in the root .env or environment.'
@@ -36,6 +28,12 @@ if ($versionExitCode -ne 0 -or $versionOutput -notmatch 'version "17(?:[.\"]|$)'
 }
 
 $env:PATH = (Join-Path $selectedJdk 'bin') + [System.IO.Path]::PathSeparator + $env:PATH
+# Use the same trusted certificate authorities as Windows for local HTTPS calls.
+# This keeps certificate and hostname verification enabled, including when the
+# installed antivirus signs inspected HTTPS with its Windows-trusted root.
+if ($env:SIMRECRUT_WINDOWS_TRUST -eq 'true' -and $env:OS -eq 'Windows_NT') {
+    $env:JAVA_TOOL_OPTIONS = (($env:JAVA_TOOL_OPTIONS + ' -Djavax.net.ssl.trustStoreType=Windows-ROOT -Djavax.net.ssl.trustStore=NONE').Trim())
+}
 $mavenWrapper = Join-Path $projectRoot 'backend/java/mvnw.cmd'
 if (-not (Test-Path -LiteralPath $mavenWrapper)) {
     throw 'The Maven Wrapper is missing from backend/java.'
@@ -53,10 +51,13 @@ try {
         # The Boot plugin defaults to the module directory rather than the repository root.
         $mavenArguments += "-Dspring-boot.run.workingDirectory=$projectRoot"
     }
+    # Judge Maven by its exit code: JVM warnings on stderr must not fail Windows PowerShell 5.1.
+    $ErrorActionPreference = 'Continue'
     & $mavenWrapper @mavenArguments
     $buildExitCode = $LASTEXITCODE
 }
 finally {
+    $ErrorActionPreference = 'Stop'
     Pop-Location
 }
 exit $buildExitCode
