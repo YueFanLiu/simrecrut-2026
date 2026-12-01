@@ -33,6 +33,7 @@ RUN apt-get update \
     && chmod -R 700 /app/runtime
 
 COPY --from=build --chown=simrecrut:simrecrut /build/target/app.jar /app/app.jar
+COPY render-assets/ /app/model_artifacts/
 
 # Inject database, Redis, SMTP and application secrets at runtime in Render.
 ENV SPRING_PROFILES_ACTIVE=prod \
