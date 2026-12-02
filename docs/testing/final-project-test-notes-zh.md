@@ -60,6 +60,13 @@
 - 本次验证：仓库检查通过，规则测试 8 项通过；干净依赖副本的前端 234 项通过、生产构建成功；通过本地测试入口运行 Java verify **220 项通过、0 失败/错误/跳过**。日志位于 `.local/pre-develop-fix/`。Python 代码本轮未修改，上一轮干净副本的 113 项通过结果保留。
 - 本轮不推送、不合并 `develop`，也不修改云端配置或数据库。Render Biased 失败仍需线上版本、日志与资源信息定位；不能用本机通过替代线上验收。前端仍有既有的大 chunk 提示。
 
+### 合入 lizheng 的 Render 更新（2026-12-02）
+
+- 以 `adc088d` 为 develop 基线合并，解决四处冲突：保留可公开的 `.env.example`、现有测试记录与 Unicode 回归测试，合并双方忽略规则；同时保留本机启动脚本及中文演示指南，避免破坏本机入口或已有链接。
+- 保留 Java 的 Render CA 初始化、规则与特征配置打包；两个新增配置文件的 SHA-256 与当前已验证的本地冻结配置完全一致。
+- 修复 Python Dockerfile 中连在一起的 EXPOSE/CMD，保留启动前模型校验/下载及 Render PORT 支持；为非 root 进程建立可写模型目录。没有手动使用 Hugging Face token 或发起模型下载。
+- 两个 Dockerfile 的 Buildx 静态检查均通过，推理接口测试 10 项通过，仓库及 8 项规则检查、Windows 就绪检查通过。前端与 Java 业务源码相对已验证的 yuefan 没有变化，沿用前端 234 项、Java 220 项通过结果。本轮没有执行完整镜像构建或线上验收，Render Biased 的间歇失败仍待日志定位。
+
 ### 可复用的本地演示记录
 
 - 完整通过场景：岗位 `01M8T6XN4W5MGB204V5PKVCQG0`，案例 `01M8T7544X7111N66VS1GZAR0X`。Objective 100、Neutral 0.9999999403953552、Biased 1；两份人工评审均 Submitted / Accept。材料为项目内虚构 PDF，两份人工评审在浏览器提交。

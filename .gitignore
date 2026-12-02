@@ -85,3 +85,4 @@ saved_model.pbtxt
 /runtime/resumes-local-rehearsal/
 /runtime/cases-local-rehearsal/
 /runtime/model-inputs-local-rehearsal/
+/runtime/certs/aiven-trust.jks
