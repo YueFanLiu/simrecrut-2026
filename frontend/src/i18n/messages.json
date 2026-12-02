@@ -9139,5 +9139,53 @@
   "Restoring draft…": {
     "zh": "正在恢复草稿……",
     "fr": "Restauration du brouillon…"
+  },
+  "Sign in to access your workspace.": {
+    "zh": "请登录进入你的工作区。",
+    "fr": "Connectez-vous pour accéder à votre espace de travail."
+  },
+  "Predicted reject": {
+    "zh": "预测拒绝",
+    "fr": "Refus prédit"
+  },
+  "Predicted accept": {
+    "zh": "预测接受",
+    "fr": "Acceptation prédite"
+  },
+  "Actual reject": {
+    "zh": "实际拒绝",
+    "fr": "Refus réel"
+  },
+  "Actual accept": {
+    "zh": "实际接受",
+    "fr": "Acceptation réelle"
+  },
+  "True negative": {
+    "zh": "真负例",
+    "fr": "Vrai négatif"
+  },
+  "False positive": {
+    "zh": "假正例",
+    "fr": "Faux positif"
+  },
+  "False negative": {
+    "zh": "假负例",
+    "fr": "Faux négatif"
+  },
+  "True positive": {
+    "zh": "真正例",
+    "fr": "Vrai positif"
+  },
+  "Category A": {
+    "zh": "类别 A",
+    "fr": "Catégorie A"
+  },
+  "Category B": {
+    "zh": "类别 B",
+    "fr": "Catégorie B"
+  },
+  "Sample size, evaluation provenance and score distributions are unavailable. Missing data is not zero.": {
+    "zh": "样本量、评估来源和分数分布暂无数据。缺失数据不等于零。",
+    "fr": "La taille de l’échantillon, la provenance de l’évaluation et la distribution des scores sont indisponibles. Une donnée manquante ne vaut pas zéro."
   }
 }
