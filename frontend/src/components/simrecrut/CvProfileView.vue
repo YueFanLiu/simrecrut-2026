@@ -26,6 +26,8 @@ const active = ref('overview')
 watch(tabs, value => { if (!value.some(tab => tab.key === active.value)) active.value = 'overview' })
 const uid = `cv-profile-${Math.random().toString(36).slice(2, 8)}`
 const tabRefs = ref({})
+// Keep the selected tab visible when the tab bar scrolls horizontally on small screens.
+watch(active, key => tabRefs.value[key]?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }))
 function move(event, index) {
   const keys = { ArrowRight: 1, ArrowLeft: -1, Home: -index, End: tabs.value.length - 1 - index }
   if (!(event.key in keys)) return
@@ -37,7 +39,10 @@ function move(event, index) {
 const period = item => formatPeriod(item.start, item.end, item.current, dateLocale.value, t('Present'))
 const lines = text => String(text || '').split(/\n+/).map(line => line.replace(/^[-•*·]\s*/, '').trim()).filter(Boolean)
 const heroLinks = computed(() => profile.value.contacts.filter(item => item.href).slice(0, 4))
-const subHeadline = computed(() => [profile.value.headline, profile.value.location].filter(Boolean).join(' · '))
+// The location is personal data, so anonymised profiles show only the headline.
+const subHeadline = computed(() => [profile.value.headline, props.anonymous ? '' : profile.value.location].filter(Boolean).join(' · '))
+// Pick the singular or plural message for a count.
+const countLabel = (count, one, many) => t(count === 1 ? one : many, { count })
 const icon = { EMAIL: '✉', PHONE: '☎', LINKEDIN: 'in', GITHUB: '⌥', WEBSITE: '↗' }
 
 function cleanupPrint() { document.body.classList.remove('cv-profile-printing') }
@@ -96,7 +101,7 @@ onBeforeUnmount(() => { globalThis.document?.body.classList.remove('cv-profile-p
           <section class="card">
             <h3>{{ $t('Education') }}</h3>
             <template v-if="profile.education[0]"><p><strong>{{ profile.education[0].title }}</strong><span v-if="profile.education[0].subtitle"> — {{ profile.education[0].subtitle }}</span></p>
-              <p v-if="profile.education.length > 1" class="meta">{{ $t('{count} education entries', { count: profile.education.length }) }}</p></template>
+              <p v-if="profile.education.length > 1" class="meta">{{ countLabel(profile.education.length, '{count} education entry', '{count} education entries') }}</p></template>
             <p v-else class="muted">{{ $t('Not provided') }}</p>
           </section>
           <section class="card">
@@ -124,11 +129,11 @@ onBeforeUnmount(() => { globalThis.document?.body.classList.remove('cv-profile-p
       </section>
 
       <section v-show="active === 'education'" :id="`${uid}-panel-education`" role="tabpanel" :aria-labelledby="`${uid}-tab-education`" class="tabpanel">
-        <div class="heading"><h2>{{ $t('Education') }}</h2><span class="sub">{{ $t('{count} education entries', { count: profile.education.length }) }}</span></div>
+        <div class="heading"><h2>{{ $t('Education') }}</h2><span class="sub">{{ countLabel(profile.education.length, '{count} education entry', '{count} education entries') }}</span></div>
         <div class="grid"><section class="card wide">
           <div v-for="(item, index) in profile.education" :key="index" class="entry">
             <div class="entry-head"><div><h3>{{ item.title || item.subtitle }}</h3><div v-if="item.title && item.subtitle" class="subtitle">{{ item.subtitle }}</div></div></div>
-            <ul v-if="lines(item.details).length" class="item-list"><li v-for="line in lines(item.details)" :key="line">{{ line }}</li></ul>
+            <ul v-if="lines(item.details).length" class="item-list"><li v-for="(line, lineIndex) in lines(item.details)" :key="lineIndex">{{ line }}</li></ul>
           </div>
           <p v-if="profile.groupDetails.education" class="free-text">{{ profile.groupDetails.education }}</p>
           <p v-if="!profile.education.length && !profile.groupDetails.education" class="muted">{{ $t('Not provided') }}</p>
@@ -136,13 +141,13 @@ onBeforeUnmount(() => { globalThis.document?.body.classList.remove('cv-profile-p
       </section>
 
       <section v-show="active === 'experience'" :id="`${uid}-panel-experience`" role="tabpanel" :aria-labelledby="`${uid}-tab-experience`" class="tabpanel">
-        <div class="heading"><h2>{{ $t('Professional experience') }}</h2><span class="sub">{{ $t('{count} work experience entries', { count: profile.experience.length }) }}</span></div>
+        <div class="heading"><h2>{{ $t('Professional experience') }}</h2><span class="sub">{{ countLabel(profile.experience.length, '{count} work experience entry', '{count} work experience entries') }}</span></div>
         <div class="grid"><section class="card wide">
           <div v-for="(item, index) in profile.experience" :key="index" class="entry">
             <div class="entry-head"><div><h3>{{ item.title }}</h3>
               <div v-if="item.years != null" class="subtitle">{{ $t('Relevant years') }}: {{ item.years }}</div></div>
               <div v-if="period(item)" class="period">{{ period(item) }}</div></div>
-            <ul v-if="lines(item.details).length" class="item-list"><li v-for="line in lines(item.details)" :key="line">{{ line }}</li></ul>
+            <ul v-if="lines(item.details).length" class="item-list"><li v-for="(line, lineIndex) in lines(item.details)" :key="lineIndex">{{ line }}</li></ul>
             <div v-if="item.tags.length" class="tags"><span v-for="tag in item.tags" :key="tag" class="tag">{{ tag }}</span></div>
           </div>
           <p v-if="profile.groupDetails.experience" class="free-text">{{ profile.groupDetails.experience }}</p>
@@ -151,11 +156,11 @@ onBeforeUnmount(() => { globalThis.document?.body.classList.remove('cv-profile-p
       </section>
 
       <section v-show="active === 'projects'" :id="`${uid}-panel-projects`" role="tabpanel" :aria-labelledby="`${uid}-tab-projects`" class="tabpanel">
-        <div class="heading"><h2>{{ $t('Projects') }}</h2><span class="sub">{{ $t('{count} projects', { count: profile.projects.length }) }}</span></div>
+        <div class="heading"><h2>{{ $t('Projects') }}</h2><span class="sub">{{ countLabel(profile.projects.length, '{count} project', '{count} projects') }}</span></div>
         <div class="grid">
           <section v-for="(item, index) in profile.projects" :key="index" class="card wide"><div class="entry">
             <div class="entry-head"><div><h3>{{ item.title }}</h3></div></div>
-            <ul v-if="lines(item.details).length" class="item-list"><li v-for="line in lines(item.details)" :key="line">{{ line }}</li></ul>
+            <ul v-if="lines(item.details).length" class="item-list"><li v-for="(line, lineIndex) in lines(item.details)" :key="lineIndex">{{ line }}</li></ul>
             <div v-if="item.tags.length" class="tags"><span v-for="tag in item.tags" :key="tag" class="tag">{{ tag }}</span></div>
           </div></section>
           <section v-if="profile.groupDetails.projects" class="card wide"><p class="free-text">{{ profile.groupDetails.projects }}</p></section>
@@ -164,7 +169,7 @@ onBeforeUnmount(() => { globalThis.document?.body.classList.remove('cv-profile-p
       </section>
 
       <section v-show="active === 'skills'" :id="`${uid}-panel-skills`" role="tabpanel" :aria-labelledby="`${uid}-tab-skills`" class="tabpanel">
-        <div class="heading"><h2>{{ $t('Skills') }}</h2><span class="sub">{{ $t('{count} skills', { count: profile.skills.length }) }}</span></div>
+        <div class="heading"><h2>{{ $t('Skills') }}</h2><span class="sub">{{ countLabel(profile.skills.length, '{count} skill', '{count} skills') }}</span></div>
         <div class="grid"><section class="card wide"><h3>{{ $t('Listed in the CV skills section') }}</h3>
           <div v-if="profile.skills.length" class="tags"><span v-for="skill in profile.skills" :key="skill" class="tag">{{ skill }}</span></div>
           <p v-else class="muted">{{ $t('Not provided') }}</p>
@@ -185,7 +190,7 @@ onBeforeUnmount(() => { globalThis.document?.body.classList.remove('cv-profile-p
           <section v-for="group in profile.other" :key="group.label" class="card"><h3>{{ $t(group.label) }}</h3>
             <ul class="item-list"><li v-for="(line, index) in group.items" :key="index">{{ line }}</li></ul></section>
           <section v-for="section in profile.sections" :key="section.name" class="card wide"><h3>{{ section.name }}</h3>
-            <ul class="item-list"><li v-for="line in lines(section.text)" :key="line">{{ line }}</li></ul></section>
+            <ul class="item-list"><li v-for="(line, lineIndex) in lines(section.text)" :key="lineIndex">{{ line }}</li></ul></section>
         </div>
       </section>
       <footer class="footer"><span>{{ $t('Source: reviewed CV information · not independently verified') }}</span>

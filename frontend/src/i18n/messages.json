@@ -9307,5 +9307,17 @@
   },
   "Print / save all tabs": {
     "fr": "Imprimer / enregistrer tous les onglets"
+  },
+  "{count} education entry": {
+    "fr": "{count} formation"
+  },
+  "{count} work experience entry": {
+    "fr": "{count} expérience professionnelle"
+  },
+  "{count} project": {
+    "fr": "{count} projet"
+  },
+  "{count} skill": {
+    "fr": "{count} compétence"
   }
 }
