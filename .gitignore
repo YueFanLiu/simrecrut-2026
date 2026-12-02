@@ -78,3 +78,6 @@ saved_model.pbtxt
 /out/
 
 /runtime/model-inputs/
+/runtime/resumes-local-rehearsal/
+/runtime/cases-local-rehearsal/
+/runtime/model-inputs-local-rehearsal/

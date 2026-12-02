@@ -19,6 +19,22 @@ if (-not $Demo) {
     $mysqlIni = Join-Path $env:LOCALAPPDATA 'SimRecrut/RuoYiMySQL/my.ini'
     $mysqlExecutable = Join-Path $env:LOCALAPPDATA 'Programs/SimRecrut/mysql-8.4.9-winx64/bin/mysqld.exe'
     # Cloud deployments do not need the optional local MySQL instance.
+    if ($values['MYSQL_CONTAINER'] -and $values['DB_URL'] -match '^jdbc:mysql://(?:127\.0\.0\.1|localhost):([0-9]+)/') {
+        $mysqlPort = [int]$Matches[1]
+        if (-not (Test-LocalPort $mysqlPort)) {
+            & docker start $values['MYSQL_CONTAINER'] | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw 'Start Docker Desktop and check MYSQL_CONTAINER in the root .env.' }
+            $containerId = & docker inspect --format '{{.Id}}' $values['MYSQL_CONTAINER']
+            if ($LASTEXITCODE -ne 0) { throw 'Could not identify the configured MySQL container.' }
+            @{ containerId = $containerId.Trim() } | ConvertTo-Json |
+                Set-Content -LiteralPath (Join-Path $logs 'service-mysql.json') -Encoding UTF8
+            $mysqlDeadline = [DateTime]::UtcNow.AddSeconds(60)
+            while (-not (Test-LocalPort $mysqlPort)) {
+                if ([DateTime]::UtcNow -ge $mysqlDeadline) { throw 'The configured local MySQL container did not open its port within 60 seconds.' }
+                Start-Sleep -Seconds 1
+            }
+        }
+    }
     if ($values['DB_URL'] -like 'jdbc:mysql://127.0.0.1:3307/*' -and -not (Test-LocalPort 3307)) {
         if (-not (Test-Path $mysqlIni)) { throw 'The local database is not initialized.' }
         $started = Start-Process -FilePath $mysqlExecutable -ArgumentList "--defaults-file=$mysqlIni" -WindowStyle Hidden -PassThru

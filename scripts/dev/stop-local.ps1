@@ -14,7 +14,9 @@ foreach ($name in @('backend', 'frontend', 'inference', 'redis', 'mysql')) {
         continue
     }
     $process = Get-Process -Id $saved.processId -ErrorAction SilentlyContinue
-    if ($process -and $process.StartTime.ToUniversalTime().ToString('o') -eq $saved.startTimeUtc) {
+    # PowerShell 7 deserializes ISO timestamps as DateTime; Windows PowerShell
+    # returns strings. Compare UTC ticks so both retain the PID-reuse safeguard.
+    if ($process -and $process.StartTime.ToUniversalTime().Ticks -eq ([DateTime]$saved.startTimeUtc).ToUniversalTime().Ticks) {
         $snapshot = @(Get-CimInstance Win32_Process)
         $targets = [System.Collections.Generic.List[int]]::new()
         $targets.Add([int]$process.Id)

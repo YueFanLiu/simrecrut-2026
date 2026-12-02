@@ -96,6 +96,16 @@ existing Redis container whose published port matches `REDIS_PORT`. Start Docker
 Desktop before the launcher when using this option. Without that option, the
 launcher uses the existing native Redis installation.
 
+For an isolated local database, `MYSQL_CONTAINER` can name an existing MySQL
+container with a loopback JDBC URL and explicit published port, for example
+`jdbc:mysql://127.0.0.1:13306/simrecrut_ml`. The launcher starts that container
+when its port is closed and records it for `stop-local.ps1`. It does not create
+the database or reset its credentials. Keep a private backup of the cloud
+configuration, and use separate `SIMRECRUT_DATA_DIR`, `CASE_WORKSPACE_PATH` and
+`MODEL_INPUTS_PATH` directories when switching databases. Workers sharing a
+database can claim each other's tasks even when their files are stored on
+different computers; an isolated database avoids this interference.
+
 Choose a free `JAVA_PORT` in `.env` if another application occupies the default
 8081. The frontend proxy follows this value automatically. Keep `JAVA_HOME`,
 `TESSDATA_PATH` and any JDBC trust-store file URL valid on the current computer;
