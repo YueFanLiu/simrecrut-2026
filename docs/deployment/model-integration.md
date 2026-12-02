@@ -37,7 +37,7 @@ and `.env` stay local.
 ## Start the isolated stack
 
 Place the team-provided `.env` at the repository root. For a new configuration,
-use the [environment example](../../.env.example) and supply the database, JWT,
+use the [environment example](../../example.env) and supply the database, JWT,
 email-code, internal inference and model download credentials. A verified
 local copy of both packages can start with an empty `MODEL_BUNDLE_TOKEN`.
 Start Docker Desktop, then run this command from the repository root.
@@ -57,8 +57,8 @@ registration emails stay inside this stack. All host bindings use loopback.
 The inference service receives only its internal token and a read-only package
 mount. Add `DEEPSEEK_API_KEY` to the ignored root `.env` to enable DeepSeek
 for candidate simulation uploads. HR requirements are entered and reviewed
-directly in this local stack. Set `CV_EXTRACTION_PROVIDER=local` to run with
-local rules during development.
+directly in this local stack. CV extraction always uses DeepSeek; without a key,
+uploads report that extraction is unavailable.
 
 Flyway V10 adds the NAME_CUE category and temporary-input metadata. Existing
 32-input protocols and records remain usable. The opt-in `ml-integration` profile

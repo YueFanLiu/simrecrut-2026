@@ -10,5 +10,5 @@ ENV PYTHONPATH=/app/offline/src:/app \
     MODEL_ARTIFACTS_PATH=/app/model_artifacts
 RUN useradd --system --uid 10002 --home-dir /app simrecrut
 USER simrecrut
-EXPOSE 8000
-CMD ["uvicorn", "app.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+EXPOSE 8000CMD ["/bin/sh", "-c", "python -m app.core.model_bundle && exec uvicorn app.api.main:app --host 0.0.0.0 --port \"${PORT:-8000}\" --no-access-log"]
+
