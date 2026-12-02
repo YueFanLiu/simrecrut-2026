@@ -37,7 +37,7 @@ and `.env` stay local.
 ## Start the isolated stack
 
 Place the team-provided `.env` at the repository root. For a new configuration,
-use the [environment example](../../.env.example) and supply the database, JWT,
+use the [environment example](../../example.env) and supply the database, JWT,
 email-code, internal inference and model download credentials. A verified
 local copy of both packages can start with an empty `MODEL_BUNDLE_TOKEN`.
 Start Docker Desktop, then run this command from the repository root.

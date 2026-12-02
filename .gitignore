@@ -78,3 +78,4 @@ saved_model.pbtxt
 /out/
 
 /runtime/model-inputs/
+/runtime/certs/aiven-trust.jks
