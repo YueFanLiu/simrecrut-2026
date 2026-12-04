@@ -1,5 +1,7 @@
 # Local credentials and service configuration.
+.local/
 .env
+*.private.env
 .env.*
 !.env.example
 **/.env
@@ -20,18 +22,21 @@
 **/.coverage
 **/*.egg-info/
 *.log
+/output/
+/.archify/
+# pnpm-lock.yaml is the frontend's canonical dependency lockfile.
+/frontend/package-lock.json
 
 # Restricted live files and local research output.
 /runtime/cases/*
 !/runtime/cases/.gitkeep
-/offline-ml/datasets/raw/*
-!/offline-ml/datasets/raw/.gitkeep
-/offline-ml/datasets/clean/*
-!/offline-ml/datasets/clean/.gitkeep
-/offline-ml/datasets/manifests/*
-!/offline-ml/datasets/manifests/.gitkeep
+/offline-ml/datasets/**
+!/offline-ml/datasets/**/
+!/offline-ml/datasets/**/.gitkeep
+!/offline-ml/datasets/raw/data-sources.md
 /offline-ml/runs/*
 !/offline-ml/runs/.gitkeep
+/offline-ml/runtime/
 /offline-ml/reports/validation/*
 !/offline-ml/reports/validation/.gitkeep
 /offline-ml/reports/final-test/*
@@ -47,3 +52,37 @@
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+/runtime/resume-workspace/
+
+# Private local credentials, service output and user-scoped resume indexes.
+/runtime/local-logs/
+/runtime/resumes/
+/runtime/ruoyi-files/
+
+
+# Local OCR models are installed separately.
+/runtime/ocr/
+
+# Model weights remain local even when exported outside model_artifacts.
+*.h5
+*.hdf5
+*.keras
+*.onnx
+*.pt
+*.pth
+*.safetensors
+*.tflite
+*.ckpt
+*.ckpt.*
+saved_model.pb
+saved_model.pbtxt
+
+/tmp/
+/out/
+
+/runtime/model-inputs/
+/runtime/resumes-local-rehearsal/
+/runtime/cases-local-rehearsal/
+/runtime/model-inputs-local-rehearsal/
+/runtime/certs/aiven-trust.jks
