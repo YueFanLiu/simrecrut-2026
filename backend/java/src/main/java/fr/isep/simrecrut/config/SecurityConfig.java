@@ -4,19 +4,56 @@ import fr.isep.simrecrut.security.authentication.AuthenticationErrorHandler;
 import fr.isep.simrecrut.security.authentication.JwtSessionAuthenticationConverter;
 import org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointRequest;
 import org.springframework.boot.actuate.health.HealthEndpoint;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.List;
 
 @Profile("!resume-workspace")
 @EnableMethodSecurity
 @Configuration(proxyBeanMethods = false)
 public class SecurityConfig {
+
+    /**
+     * Cross-origin access for a frontend hosted on another domain (e.g. Cloudflare Pages).
+     * Empty by default, so same-origin deployments behind a /prod-api proxy are unchanged.
+     * Authentication uses a Bearer header, so credentials (cookies) are not allowed.
+     */
+    @Bean
+    CorsConfigurationSource corsConfigurationSource(
+        @Value("${simrecrut.cors.allowed-origins:}") String allowedOrigins) {
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        List<String> origins = Arrays.stream(allowedOrigins.split(","))
+            .map(String::trim)
+            .filter(origin -> !origin.isEmpty())
+            .toList();
+        if (origins.isEmpty()) {
+            return source;
+        }
+        CorsConfiguration cors = new CorsConfiguration();
+        cors.setAllowedOrigins(origins);
+        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Accept-Language"));
+        cors.setExposedHeaders(List.of("Content-Disposition"));
+        cors.setAllowCredentials(false);
+        cors.setMaxAge(Duration.ofHours(1));
+        source.registerCorsConfiguration("/**", cors);
+        return source;
+    }
 
     @Bean
     SecurityFilterChain securityFilterChain(
@@ -25,6 +62,7 @@ public class SecurityConfig {
         AuthenticationErrorHandler errors) throws Exception {
 
         http
+            .cors(Customizer.withDefaults())
             .csrf(csrf -> csrf.ignoringRequestMatchers(
                 "/api/v1/auth/registration/code",
                 "/api/v1/auth/register",

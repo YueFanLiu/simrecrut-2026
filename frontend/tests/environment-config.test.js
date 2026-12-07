@@ -23,3 +23,9 @@ test('explicit demo mode and production API prefix survive removal of frontend e
   const production = await resolveConfig({ root }, 'build', 'production')
   assert.equal(production.define['import.meta.env.VITE_APP_BASE_API'], '"/prod-api"')
 })
+
+test('n100 build calls the CORS-enabled API subdomain with demo data off', async () => {
+  const n100 = await resolveConfig({ root }, 'build', 'n100')
+  assert.equal(n100.define['import.meta.env.VITE_APP_BASE_API'], '"https://simrecrut-api.petitlang.fyi"')
+  assert.equal(n100.define['import.meta.env.VITE_APP_DEMO_MODE'], '"false"')
+})

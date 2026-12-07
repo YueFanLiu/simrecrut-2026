@@ -111,6 +111,9 @@ management:
           include: readinessState,db,redis
 
 simrecrut:
+  cors:
+    # Comma-separated frontend origins on another domain; empty disables CORS.
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}
   resumes:
     directory: ${SIMRECRUT_DATA_DIR:runtime/resumes}
   cases:
