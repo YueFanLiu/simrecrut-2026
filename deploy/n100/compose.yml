@@ -1,0 +1,63 @@
+# SimRecrut backend on n100.
+# https://simrecrut-api.petitlang.fyi -> tunnel -> 127.0.0.1:18080 -> backend:8080
+# Built from the project's own Dockerfiles (src/ = Maurras/simrecrut_backend).
+# ../backend.env: database + Redis (admin). ./app.env: application secrets (server only, group collab, never committed).
+# The admin's original file is kept as compose.yml.orig.
+name: simrecrut
+services:
+  inference:
+    build:
+      context: ./src
+      dockerfile: backend/inference/Dockerfile
+    env_file: ./app.env
+    environment:
+      MODEL_ARTIFACTS_PATH: /app/model_artifacts
+    volumes: ["./model_artifacts:/app/model_artifacts:ro"]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    build: ./src/backend/java
+    env_file: [../backend.env, ./app.env]
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      PORT: "8080"
+      JAVA_PORT: "8080"
+      CORS_ALLOWED_ORIGINS: https://simrecrut.petitlang.fyi,https://simrecrut.pages.dev
+      CASE_WORKSPACE_PATH: /app/runtime/cases
+      SIMRECRUT_DATA_DIR: /app/runtime/resumes
+      MODEL_INPUTS_PATH: /app/runtime/model-inputs
+      MODEL_ARTIFACTS_PATH: /app/model_artifacts
+      JOB_RULE_ROOT: /app/model_artifacts/rules
+      JOB_MATCHING_RULE_VERSION: objective-curated-v8-online-v1
+      CASE_PROTOCOL_VERSION: ml39-20261117-v1
+      CASE_OBJECTIVE_ONLY: "false"
+      ML_BASE_URL: http://inference:8000
+      ML_NEUTRAL_PATH: /internal/predict/neutral
+      ML_BIASED_PATH: /internal/predict/biased
+    ports: ["127.0.0.1:18080:8080"]
+    volumes:
+      - ./model_artifacts:/app/model_artifacts:ro
+      - backend-runtime:/app/runtime
+    networks: [default, databases]
+    depends_on:
+      inference: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, http://127.0.0.1:8080/actuator/health/readiness]
+      interval: 10s
+      timeout: 5s
+      start_period: 90s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  backend-runtime:
+
+networks:
+  databases:
+    external: true
